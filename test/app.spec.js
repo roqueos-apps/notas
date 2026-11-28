@@ -261,7 +261,15 @@ describe('as Notas pelo app-sdk', () => {
     botao('Melhorar com IA').click()
     await flushPromises()
     expect(registro.paineis).toEqual([
-      { tipo: 'text', acento: '#f59e0b', titulo: 'Melhorar com IA', aplica: true, aberto: true },
+      // As Notas não pedem ação própria no painel (`acoes`, do app-sdk 0.3.0).
+      {
+        tipo: 'text',
+        acento: '#f59e0b',
+        titulo: 'Melhorar com IA',
+        aplica: true,
+        aberto: true,
+        acoes: [],
+      },
     ])
     expect(await ia.contexto()).toBe('Texto n1')
     ia.aplicar('Texto melhor')
