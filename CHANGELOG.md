@@ -5,6 +5,16 @@ usa [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.3] - 2026-11-28
+
+### Mudado
+
+- O `app-sdk` sobe para a 0.4.0, que traz `sistema.tela` (celular ou mesa, ponteiro e área
+  segura) e `sistema.atalhos` como capacidades opcionais.
+- O kit `@roqueos-apps/ui` sobe para a 0.8.0: o texto e os botões do kit passam de 4,5:1 de
+  contraste no tema claro e no escuro (0.7.0), e a casca de app fica disponível.
+- O teste do painel de IA confere o `acoes: []` que o host falso registra desde o `app-sdk` 0.3.0.
+
 ### Adicionado
 
 - A documentação no padrão da família: `docs/` em inglês (índice, começar, arquitetura,
