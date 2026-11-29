@@ -378,7 +378,7 @@
 <script setup>
 // A tela das Notas. O motor (useNotas.js) guarda, grava e fala com o sistema; aqui só se
 // desenha e se chama. A barra de Markdown fica aqui porque depende da seleção do campo.
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ATALHO_DA_CASCA } from '@roqueos-apps/app-sdk'
 import {
   RosBotao,
@@ -434,10 +434,17 @@ const pararTela = props.sistema.tela.aoMudar(({ modo, areaSegura: area }) => {
   celular.value = modo === 'celular'
   areaSegura.value = area
 })
-const pararAtalho = props.sistema.atalhos.registrar(
-  { ...ATALHO_DA_CASCA, rotulo: t('alternarMenu') },
-  () => casca.value?.alternar(),
-)
+// O rótulo do atalho segue o idioma: a troca registra de novo, com o texto novo.
+let pararAtalho = () => {}
+function registrarAtalho() {
+  pararAtalho()
+  pararAtalho = props.sistema.atalhos.registrar(
+    { ...ATALHO_DA_CASCA, rotulo: t('alternarMenu') },
+    () => casca.value?.alternar(),
+  )
+}
+registrarAtalho()
+watch(() => props.estado.textos, registrarAtalho)
 const guardarCasca = {
   ler: (chave) => props.sistema.armazenamento.ler(chave),
   gravar: (chave, valor) => props.sistema.armazenamento.gravar(chave, valor),
@@ -462,10 +469,18 @@ function irPara(destino) {
   n.tag.value = destino.startsWith('tag:') ? destino.slice(4) : null
   n.filtro.value = destino === 'fixadas' ? 'fixadas' : 'todas'
 }
+// A etiqueta aberta que some (a última nota dela perdeu a etiqueta ou foi apagada) volta para
+// Todas, em vez de deixar a seção órfã, sem item ativo no menu.
+watch(n.tags, (tags) => {
+  if (secao.value.startsWith('tag:') && !tags.includes(secao.value.slice(4))) irPara('todas')
+})
 const quantasFixadas = computed(() => n.notas.value.filter((nota) => nota.pinned).length)
-const contagemDasNotas = computed(() =>
-  t('quantasNotas').replace('{n}', String(n.notas.value.length)),
-)
+// Enquanto as notas não chegaram, sem contagem: "0 notas" seria mentira.
+const contagemDasNotas = computed(() => {
+  if (n.carregando.value) return ''
+  const total = n.notas.value.length
+  return t(total === 1 ? 'umaNota' : 'quantasNotas').replace('{n}', String(total))
+})
 const tituloDaSecao = computed(() => {
   if (secao.value === 'fixadas') return t('fixadas')
   if (secao.value.startsWith('tag:')) return `#${secao.value.slice(4)}`

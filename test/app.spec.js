@@ -215,6 +215,54 @@ describe('as Notas pelo app-sdk', () => {
       montagem.desmontar()
     })
 
+    it('a etiqueta aberta que some volta para Todas, e a contagem diz 1 nota', async () => {
+      const { el, montagem } = montar({
+        semear: [postIt('n1', { tags: ['casa'] }), postIt('n2')],
+      })
+      await montou(el)
+      await vi.waitFor(() => expect(titulos(el)).toHaveLength(2))
+      el.querySelectorAll('.rui-casca__menu .rui-item')[2].click()
+      await flushPromises()
+      expect(el.querySelector('.rui-casca__titulo').textContent).toBe('#casa')
+      // A última nota da etiqueta perde a etiqueta: ela some do menu.
+      el.querySelector('.notas__cartao').click()
+      await flushPromises()
+      el.querySelector('.notas__tag button').click()
+      await flushPromises()
+      await vi.waitFor(() =>
+        expect(el.querySelector('.rui-casca__titulo').textContent).toBe('Todas'),
+      )
+      expect(itensDoMenu(el)[0]).toEqual(['Todas', '2', 'page'])
+      expect(itensDoMenu(el)).toHaveLength(2)
+      montagem.desmontar()
+    })
+
+    it('uma nota só diz 1 nota, no singular', async () => {
+      const { el, montagem } = montar({ semear: [postIt('n1')] })
+      await montou(el)
+      await vi.waitFor(() =>
+        expect(el.querySelector('.rui-casca__subtitulo')?.textContent).toBe('1 nota'),
+      )
+      montagem.desmontar()
+    })
+
+    it('o rótulo do atalho segue o idioma, e nada fica preso ao desmontar', async () => {
+      const f = montar()
+      const rotulos = []
+      const original = f.sistema.atalhos
+      // O app já registrou na montagem; a troca de idioma registra de novo, pelo sistema.
+      f.sistema.atalhos = {
+        ...original,
+        registrar: (atalho, fn) => (rotulos.push(atalho.rotulo), original.registrar(atalho, fn)),
+      }
+      await montou(f.el)
+      f.mudarIdioma('en-US')
+      await vi.waitFor(() => expect(rotulos.at(-1)).toBe('Show or hide the menu'))
+      expect(f.atalhos.disparar({ tecla: 'b', mod: true })).toBe(true)
+      f.montagem.desmontar()
+      expect(f.ouvintesVivos()).toBe(0)
+    })
+
     it('lembra o modo do menu no armazenamento do app', async () => {
       const primeiro = montar()
       await montou(primeiro.el)
