@@ -36,18 +36,21 @@ export function criarNotas({ sistema, t }) {
   const carregando = ref(true)
   const busca = ref('')
   const tag = ref(null)
+  // A seção do menu da casca que filtra além da etiqueta: 'todas' ou 'fixadas'.
+  const filtro = ref('todas')
   const editando = ref(null)
   const editorAberto = ref(false)
   const iaAberta = ref(false)
   const preferencias = reactive(lerPreferencias(sistema.armazenamento))
 
-  const lista = computed(() =>
-    filtrarEOrdenar(notas.value, {
+  const lista = computed(() => {
+    const filtradas = filtrarEOrdenar(notas.value, {
       busca: busca.value,
       tag: tag.value,
       ordem: preferencias.sortBy,
-    }),
-  )
+    })
+    return filtro.value === 'fixadas' ? filtradas.filter((nota) => nota.pinned) : filtradas
+  })
   const tags = computed(() => todasAsTags(notas.value))
   const vazio = computed(() => !carregando.value && notas.value.length === 0)
   const htmlDaPrevia = computed(() => markdownSeguro(editando.value?.content ?? ''))
@@ -293,6 +296,7 @@ export function criarNotas({ sistema, t }) {
     carregando,
     busca,
     tag,
+    filtro,
     editando,
     editorAberto,
     iaAberta,

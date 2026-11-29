@@ -1,108 +1,178 @@
 <template>
   <div class="notas" :class="{ 'notas--leve': estado.leve }" :style="estiloDoAcento">
-    <div class="notas__malha" aria-hidden="true"></div>
+    <!-- A casca do kit (0.8.1): o mesmo menu dos apps de dentro do RoqueOS, que abre, recolhe
+         num trilho e esconde, e no celular vira a faixa do topo com a gaveta. As seções são
+         as notas, as fixadas e as etiquetas. -->
+    <RosCasca
+      ref="casca"
+      :titulo="t('titulo')"
+      :subtitulo="contagemDasNotas"
+      icone="sticky_note_2"
+      :acento="ACENTO"
+      :secao="tituloDaSecao"
+      :celular="celular"
+      :area-segura="areaSegura"
+      :guardar="guardarCasca"
+      :textos="textosDaCasca"
+    >
+      <template #menu-topo="{ trilho }">
+        <!-- No trilho, só o ícone, com o nome para o leitor de tela; aberto, o texto. Dois
+             botões, e não um com o texto condicional: o slot vazio ainda conta como texto e o
+             botão do trilho ficava sem nome. -->
+        <RosBotao
+          v-if="trilho"
+          class="notas__nova"
+          variante="primario"
+          icone="add"
+          :acento="ACENTO"
+          :rotulo="t('novaNota')"
+          data-teste="nova-nota"
+          @click="n.criar()"
+        />
+        <RosBotao
+          v-else
+          class="notas__nova"
+          variante="primario"
+          icone="add"
+          :acento="ACENTO"
+          data-teste="nova-nota"
+          @click="n.criar()"
+          >{{ t('novaNota') }}</RosBotao
+        >
+      </template>
 
-    <!-- A lista -->
-    <div class="notas__lista">
-      <div class="notas__barra">
-        <div class="notas__marca">
-          <RosIcone nome="sticky_note_2" :tamanho="18" />
-          <span>{{ t('titulo') }}</span>
-        </div>
-        <div class="notas__espaco"></div>
+      <template #menu>
+        <RosSecao :titulo="t('titulo')">
+          <RosItemDeNavegacao
+            icone="sticky_note_2"
+            :rotulo="t('todas')"
+            :contagem="n.notas.value.length"
+            :ativo="secao === 'todas'"
+            @click="irPara('todas')"
+          />
+          <RosItemDeNavegacao
+            icone="push_pin"
+            :rotulo="t('fixadas')"
+            :contagem="quantasFixadas"
+            :ativo="secao === 'fixadas'"
+            @click="irPara('fixadas')"
+          />
+        </RosSecao>
+        <RosSecao v-if="n.tags.value.length" :titulo="t('etiquetas')">
+          <RosItemDeNavegacao
+            v-for="etiqueta in n.tags.value"
+            :key="etiqueta"
+            icone="sell"
+            :rotulo="`#${etiqueta}`"
+            :ativo="secao === `tag:${etiqueta}`"
+            @click="irPara(`tag:${etiqueta}`)"
+          />
+        </RosSecao>
+      </template>
+
+      <template #barra>
+        <label class="notas__busca notas__busca--barra">
+          <RosIcone nome="search" :tamanho="18" />
+          <input
+            v-model="n.busca.value"
+            class="notas__busca-campo"
+            type="search"
+            :placeholder="t('buscar')"
+            :aria-label="t('buscar')"
+          />
+        </label>
         <RosBotao
           :icone="n.preferencias.viewMode === 'grid' ? 'view_list' : 'grid_view'"
           :rotulo="n.preferencias.viewMode === 'grid' ? t('lista') : t('grade')"
           @click="alternarVisualizacao"
         />
         <RosBotao icone="tune" :rotulo="t('ajustes')" @click="ajustesAbertos = true" />
+      </template>
+
+      <!-- No celular, uma faixa só: a nova nota e os ajustes no cabeçalho da casca. -->
+      <template #acoes-celular>
+        <RosBotao icone="tune" :rotulo="t('ajustes')" @click="ajustesAbertos = true" />
         <RosBotao
-          class="notas__nova"
-          variante="primario"
           icone="add"
+          variante="primario"
+          class="notas__nova"
           :acento="ACENTO"
           :rotulo="t('novaNota')"
           @click="n.criar()"
-        >
-          <span class="notas__nova-texto">{{ t('novaNota') }}</span>
-        </RosBotao>
-      </div>
-
-      <label class="notas__busca">
-        <RosIcone nome="search" :tamanho="18" />
-        <input
-          v-model="n.busca.value"
-          class="notas__busca-campo"
-          type="search"
-          :placeholder="t('buscar')"
-          :aria-label="t('buscar')"
         />
-      </label>
+      </template>
 
-      <div v-if="n.tags.value.length" class="notas__etiquetas notas__sem-rolagem">
-        <button
-          class="notas__etiqueta"
-          :class="{ ativa: !n.tag.value }"
-          :aria-pressed="String(!n.tag.value)"
-          @click="n.tag.value = null"
-        >
-          {{ t('todasAsTags') }}
-        </button>
-        <button
-          v-for="etiqueta in n.tags.value"
-          :key="etiqueta"
-          class="notas__etiqueta"
-          :class="{ ativa: n.tag.value === etiqueta }"
-          :aria-pressed="String(n.tag.value === etiqueta)"
-          @click="n.tag.value = n.tag.value === etiqueta ? null : etiqueta"
-        >
-          #{{ etiqueta }}
-        </button>
-      </div>
+      <template #default="{ compacto }">
+        <div class="notas__lista">
+          <label v-if="compacto" class="notas__busca">
+            <RosIcone nome="search" :tamanho="18" />
+            <input
+              v-model="n.busca.value"
+              class="notas__busca-campo"
+              type="search"
+              :placeholder="t('buscar')"
+              :aria-label="t('buscar')"
+            />
+          </label>
 
-      <RosVazio
-        v-if="n.vazio.value"
-        class="notas__vazio"
-        icone="sticky_note_2"
-        :titulo="t('nenhumaNota')"
-        :acento="ACENTO"
-      >
-        <RosBotao variante="primario" icone="add" :acento="ACENTO" @click="n.criar()">
-          {{ t('novaNota') }}
-        </RosBotao>
-      </RosVazio>
+          <RosVazio
+            v-if="n.vazio.value"
+            class="notas__vazio"
+            icone="sticky_note_2"
+            :titulo="t('nenhumaNota')"
+            :acento="ACENTO"
+          >
+            <RosBotao variante="primario" icone="add" :acento="ACENTO" @click="n.criar()">
+              {{ t('novaNota') }}
+            </RosBotao>
+          </RosVazio>
 
-      <div
-        v-else
-        class="notas__itens notas__rolagem"
-        :class="`notas__itens--${n.preferencias.viewMode}`"
-      >
-        <div
-          v-for="nota in n.lista.value"
-          :key="nota.id"
-          class="notas__cartao"
-          :style="{ '--cor-do-cartao': nota.color }"
-          role="button"
-          tabindex="0"
-          @click="n.selecionar(nota)"
-          @keydown.enter.prevent="n.selecionar(nota)"
-          @keydown.space.prevent="n.selecionar(nota)"
-        >
-          <div class="notas__cartao-topo">
-            <span class="notas__cartao-titulo">{{ nota.title || t('semTitulo') }}</span>
-            <RosIcone v-if="nota.pinned" nome="push_pin" :tamanho="14" class="notas__cartao-pino" />
-          </div>
-          <p class="notas__cartao-previa">{{ previa(nota.content, t('notaVazia')) }}</p>
-          <div class="notas__cartao-pe">
-            <span>{{ formatarData(nota.atualizadoEm, estado.idioma) }}</span>
-            <span v-if="nota.tags && nota.tags.length" class="notas__cartao-tags">
-              #{{ nota.tags[0]
-              }}<template v-if="nota.tags.length > 1"> +{{ nota.tags.length - 1 }}</template>
-            </span>
+          <RosVazio
+            v-else-if="!n.carregando.value && !n.lista.value.length"
+            class="notas__vazio"
+            :icone="secao === 'fixadas' ? 'push_pin' : 'search_off'"
+            :titulo="secao === 'fixadas' ? t('nenhumaFixada') : t('nadaEncontrado')"
+            :acento="ACENTO"
+          />
+
+          <div
+            v-else
+            class="notas__itens notas__rolagem"
+            :class="`notas__itens--${n.preferencias.viewMode}`"
+          >
+            <div
+              v-for="nota in n.lista.value"
+              :key="nota.id"
+              class="notas__cartao"
+              :style="{ '--cor-do-cartao': nota.color }"
+              role="button"
+              tabindex="0"
+              @click="n.selecionar(nota)"
+              @keydown.enter.prevent="n.selecionar(nota)"
+              @keydown.space.prevent="n.selecionar(nota)"
+            >
+              <div class="notas__cartao-topo">
+                <span class="notas__cartao-titulo">{{ nota.title || t('semTitulo') }}</span>
+                <RosIcone
+                  v-if="nota.pinned"
+                  nome="push_pin"
+                  :tamanho="14"
+                  class="notas__cartao-pino"
+                />
+              </div>
+              <p class="notas__cartao-previa">{{ previa(nota.content, t('notaVazia')) }}</p>
+              <div class="notas__cartao-pe">
+                <span>{{ formatarData(nota.atualizadoEm, estado.idioma) }}</span>
+                <span v-if="nota.tags && nota.tags.length" class="notas__cartao-tags">
+                  #{{ nota.tags[0]
+                  }}<template v-if="nota.tags.length > 1"> +{{ nota.tags.length - 1 }}</template>
+                </span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </RosCasca>
 
     <!-- O editor -->
     <div v-if="n.editorAberto.value && n.editando.value" class="notas__editor">
@@ -308,13 +378,17 @@
 <script setup>
 // A tela das Notas. O motor (useNotas.js) guarda, grava e fala com o sistema; aqui só se
 // desenha e se chama. A barra de Markdown fica aqui porque depende da seleção do campo.
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { ATALHO_DA_CASCA } from '@roqueos-apps/app-sdk'
 import {
   RosBotao,
+  RosCasca,
   RosConfirmar,
   RosFolha,
   RosIcone,
   RosInterruptor,
+  RosItemDeNavegacao,
+  RosSecao,
   RosVazio,
 } from '@roqueos-apps/ui'
 import { ACENTO, criarNotas } from './useNotas.js'
@@ -347,6 +421,56 @@ const FORMATOS = [
   { icone: 'format_quote', texto: 'fmtCitacao', antes: '> ', depois: '' },
 ]
 const estiloDoAcento = { '--notas-acento': ACENTO, '--notas-acento-rgb': '245, 158, 11' }
+
+// --- a casca ---------------------------------------------------------------------------
+// O celular é decisão do RoqueOS (`sistema.tela`, app-sdk 0.4.0), pela largura da tela; a
+// casca ainda vira compacta sozinha numa janela estreita. O menu lembra o modo e a largura no
+// armazenamento do app, e o Cmd/Ctrl+B passa pelo `sistema.atalhos`, que só dispara com a
+// janela das Notas em foco.
+const casca = ref(null)
+const celular = ref(props.sistema.tela.modo() === 'celular')
+const areaSegura = ref(props.sistema.tela.areaSegura())
+const pararTela = props.sistema.tela.aoMudar(({ modo, areaSegura: area }) => {
+  celular.value = modo === 'celular'
+  areaSegura.value = area
+})
+const pararAtalho = props.sistema.atalhos.registrar(
+  { ...ATALHO_DA_CASCA, rotulo: t('alternarMenu') },
+  () => casca.value?.alternar(),
+)
+const guardarCasca = {
+  ler: (chave) => props.sistema.armazenamento.ler(chave),
+  gravar: (chave, valor) => props.sistema.armazenamento.gravar(chave, valor),
+}
+const textosDaCasca = computed(() => ({
+  navegacao: t('navegacao'),
+  ferramentas: t('ferramentas'),
+  menu: t('menu'),
+  mostrar: t('mostrarMenu'),
+  esconder: t('esconderMenu'),
+  recolher: t('recolherMenu'),
+  expandir: t('expandirMenu'),
+  largura: t('larguraDoMenu'),
+  fechar: t('fechar'),
+}))
+
+// A seção aberta: 'todas', 'fixadas' ou 'tag:<etiqueta>'. A etiqueta é o filtro que o motor
+// já tinha; fixadas filtra por cima dele.
+const secao = ref('todas')
+function irPara(destino) {
+  secao.value = destino
+  n.tag.value = destino.startsWith('tag:') ? destino.slice(4) : null
+  n.filtro.value = destino === 'fixadas' ? 'fixadas' : 'todas'
+}
+const quantasFixadas = computed(() => n.notas.value.filter((nota) => nota.pinned).length)
+const contagemDasNotas = computed(() =>
+  t('quantasNotas').replace('{n}', String(n.notas.value.length)),
+)
+const tituloDaSecao = computed(() => {
+  if (secao.value === 'fixadas') return t('fixadas')
+  if (secao.value.startsWith('tag:')) return `#${secao.value.slice(4)}`
+  return t('todas')
+})
 
 const ajustesAbertos = ref(false)
 const confirmarExclusao = ref(false)
@@ -398,7 +522,11 @@ function inserirLink() {
   if (url) marcarSelecao('[', `](${url})`)
 }
 
-onBeforeUnmount(() => n.encerrar())
+onBeforeUnmount(() => {
+  pararTela()
+  pararAtalho()
+  n.encerrar()
+})
 </script>
 
 <style lang="scss" scoped>

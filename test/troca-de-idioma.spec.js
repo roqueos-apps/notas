@@ -20,7 +20,7 @@ vi.mock('../src/textos.js', async (original) => {
 
 import notas from '../src/index.js'
 
-const rotulo = (el) => el.querySelector('.notas__marca span')?.textContent
+const rotulo = (el) => el.querySelector('.rui-casca__nome')?.textContent
 
 describe('as Notas trocam de idioma fora de ordem', () => {
   it('vale o último idioma pedido, mesmo que a resposta dele chegue antes', async () => {
