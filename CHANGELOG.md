@@ -5,6 +5,19 @@ usa [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.4] - 2026-11-28
+
+### Mudado
+
+- **As Notas moram na casca do kit (`@roqueos-apps/ui` 0.8.2)**, como os apps de dentro do
+  RoqueOS: o menu da esquerda com Todas, Fixadas e as etiquetas (cada uma com a contagem), que
+  abre com a largura arrastável, recolhe num trilho de ícones e esconde (Cmd ou Ctrl+B, pelo
+  `sistema.atalhos`), e lembra o modo no armazenamento do app. No celular (o `sistema.tela`) é
+  uma faixa só no topo, com a gaveta, a nova nota e os ajustes. A busca fica na barra; as
+  etiquetas saem da fileira de chips e viram seções do menu. A seção Fixadas sem nenhuma nota
+  diz isso, em vez do vazio de criar a primeira.
+- O app declara as capacidades `tela` e `atalhos` (app-sdk 0.4.0).
+
 ## [0.1.3] - 2026-11-28
 
 ### Mudado

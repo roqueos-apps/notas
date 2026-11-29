@@ -27,13 +27,20 @@ const postIt = (id, extra = {}) => ({
   ...extra,
 })
 
-function montar({ identidade = ANA, abertura = {}, semear = [], idioma = 'pt-BR' } = {}) {
+function montar({
+  identidade = ANA,
+  abertura = {},
+  semear = [],
+  idioma = 'pt-BR',
+  tela = {},
+} = {}) {
   const falso = criarSistemaFalso({
     appId: 'notes',
     identidade,
     colecoes: ['notas'],
     abertura,
     idioma,
+    tela,
   })
   if (semear.length) falso.colecoes.semear('notas', 'ana', semear)
   // O que o app manda gravar, chamada por chamada: a prova de que ele manda só o que mudou.
@@ -105,8 +112,166 @@ describe('as Notas pelo app-sdk', () => {
     await montou(el)
     const titulos = [...el.querySelectorAll('.notas__cartao-titulo')].map((e) => e.textContent)
     expect(titulos).toEqual(['Título n2', 'Título n1'])
-    expect(el.querySelector('.notas__etiquetas').textContent).toContain('#casa')
+    expect(el.querySelector('.rui-casca__menu').textContent).toContain('#casa')
     montagem.desmontar()
+  })
+
+  // 28/11/2026: as Notas moram na casca do kit, como os apps de dentro do RoqueOS.
+  describe('na casca', () => {
+    const itensDoMenu = (el) =>
+      [...el.querySelectorAll('.rui-casca__menu .rui-item')].map((b) => [
+        b.querySelector('.rui-item__rotulo').textContent,
+        b.querySelector('.rui-item__conta')?.textContent ?? null,
+        b.getAttribute('aria-current'),
+      ])
+    const titulos = (el) =>
+      [...el.querySelectorAll('.notas__cartao-titulo')].map((e) => e.textContent)
+
+    it('o menu tem todas, fixadas e as etiquetas, com a contagem, e cada seção filtra', async () => {
+      const { el, montagem } = montar({
+        semear: [
+          postIt('n1', { tags: ['casa'] }),
+          postIt('n2', { pinned: true, tags: ['trabalho'] }),
+          postIt('n3'),
+        ],
+      })
+      await montou(el)
+      await vi.waitFor(() => expect(titulos(el)).toHaveLength(3))
+      expect(itensDoMenu(el)).toEqual([
+        ['Todas', '3', 'page'],
+        ['Fixadas', '1', null],
+        ['#casa', null, null],
+        ['#trabalho', null, null],
+      ])
+      expect(el.querySelector('.rui-casca__nome').textContent).toBe('Notas')
+      expect(el.querySelector('.rui-casca__subtitulo').textContent).toBe('3 notas')
+
+      el.querySelectorAll('.rui-casca__menu .rui-item')[1].click()
+      await flushPromises()
+      expect(titulos(el)).toEqual(['Título n2'])
+      expect(el.querySelector('.rui-casca__titulo').textContent).toBe('Fixadas')
+
+      el.querySelectorAll('.rui-casca__menu .rui-item')[2].click()
+      await flushPromises()
+      expect(titulos(el)).toEqual(['Título n1'])
+      expect(el.querySelector('.rui-casca__titulo').textContent).toBe('#casa')
+      expect(itensDoMenu(el)[2]).toEqual(['#casa', null, 'page'])
+
+      el.querySelectorAll('.rui-casca__menu .rui-item')[0].click()
+      await flushPromises()
+      expect(titulos(el)).toHaveLength(3)
+      montagem.desmontar()
+    })
+
+    it('fixadas sem nenhuma diz isso, e não o vazio de criar a primeira nota', async () => {
+      const { el, montagem } = montar({ semear: [postIt('n1')] })
+      await montou(el)
+      await vi.waitFor(() => expect(titulos(el)).toHaveLength(1))
+      el.querySelectorAll('.rui-casca__menu .rui-item')[1].click()
+      await flushPromises()
+      expect(el.querySelector('.notas__vazio').textContent).toContain('Nenhuma nota fixada')
+      montagem.desmontar()
+    })
+
+    it('o Cmd/Ctrl+B do sistema alterna o menu, e para de valer ao desmontar', async () => {
+      const { el, montagem, atalhos } = montar()
+      await montou(el)
+      expect(el.querySelector('.rui-casca').classList).toContain('rui-casca--aberto')
+      expect(atalhos.disparar({ tecla: 'b', mod: true })).toBe(true)
+      await flushPromises()
+      expect(el.querySelector('.rui-casca').classList).toContain('rui-casca--escondido')
+      montagem.desmontar()
+      expect(atalhos.disparar({ tecla: 'b', mod: true })).toBe(false)
+    })
+
+    it('no celular do sistema é a faixa do topo com a gaveta, e segue a troca de aparelho', async () => {
+      const { el, montagem, tela } = montar({
+        tela: { modo: 'celular', areaSegura: { topo: 0, base: 34, inicio: 0, fim: 0 } },
+      })
+      await montou(el)
+      expect(el.querySelector('.rui-casca__menu')).toBeNull()
+      expect(el.querySelector('.rui-cabecalho')).not.toBeNull()
+      // A busca desce para dentro da lista, porque a faixa do topo é uma só.
+      expect(el.querySelector('.rui-casca__corpo .notas__busca')).not.toBeNull()
+      el.querySelector('.rui-cabecalho__menu').click()
+      await flushPromises()
+      const painel = el.querySelector('.rui-gaveta__painel')
+      expect(painel.style.getPropertyValue('--rui-gaveta-base')).toBe('34px')
+      tela.mudar({ modo: 'mesa' })
+      await flushPromises()
+      expect(el.querySelector('.rui-casca__menu')).not.toBeNull()
+      expect(el.querySelector('.rui-cabecalho')).toBeNull()
+      montagem.desmontar()
+    })
+
+    it('no trilho, a nova nota é só o ícone e ainda tem nome', async () => {
+      const { el, montagem } = montar()
+      await montou(el)
+      el.querySelector('.rui-casca__recolher').click()
+      await flushPromises()
+      const nova = el.querySelector('[data-teste="nova-nota"]')
+      expect(el.querySelector('.rui-casca').classList).toContain('rui-casca--trilho')
+      expect([nova.getAttribute('aria-label'), nova.textContent.trim()]).toEqual(['Nova Nota', ''])
+      montagem.desmontar()
+    })
+
+    it('a etiqueta aberta que some volta para Todas, e a contagem diz 1 nota', async () => {
+      const { el, montagem } = montar({
+        semear: [postIt('n1', { tags: ['casa'] }), postIt('n2')],
+      })
+      await montou(el)
+      await vi.waitFor(() => expect(titulos(el)).toHaveLength(2))
+      el.querySelectorAll('.rui-casca__menu .rui-item')[2].click()
+      await flushPromises()
+      expect(el.querySelector('.rui-casca__titulo').textContent).toBe('#casa')
+      // A última nota da etiqueta perde a etiqueta: ela some do menu.
+      el.querySelector('.notas__cartao').click()
+      await flushPromises()
+      el.querySelector('.notas__tag button').click()
+      await flushPromises()
+      await vi.waitFor(() =>
+        expect(el.querySelector('.rui-casca__titulo').textContent).toBe('Todas'),
+      )
+      expect(itensDoMenu(el)[0]).toEqual(['Todas', '2', 'page'])
+      expect(itensDoMenu(el)).toHaveLength(2)
+      montagem.desmontar()
+    })
+
+    it('uma nota só diz 1 nota, no singular', async () => {
+      const { el, montagem } = montar({ semear: [postIt('n1')] })
+      await montou(el)
+      await vi.waitFor(() =>
+        expect(el.querySelector('.rui-casca__subtitulo')?.textContent).toBe('1 nota'),
+      )
+      montagem.desmontar()
+    })
+
+    it('o rótulo do atalho segue o idioma, e nada fica preso ao desmontar', async () => {
+      const f = montar()
+      const rotulos = []
+      const original = f.sistema.atalhos
+      // O app já registrou na montagem; a troca de idioma registra de novo, pelo sistema.
+      f.sistema.atalhos = {
+        ...original,
+        registrar: (atalho, fn) => (rotulos.push(atalho.rotulo), original.registrar(atalho, fn)),
+      }
+      await montou(f.el)
+      f.mudarIdioma('en-US')
+      await vi.waitFor(() => expect(rotulos.at(-1)).toBe('Show or hide the menu'))
+      expect(f.atalhos.disparar({ tecla: 'b', mod: true })).toBe(true)
+      f.montagem.desmontar()
+      expect(f.ouvintesVivos()).toBe(0)
+    })
+
+    it('lembra o modo do menu no armazenamento do app', async () => {
+      const primeiro = montar()
+      await montou(primeiro.el)
+      primeiro.atalhos.disparar({ tecla: 'b', mod: true })
+      await flushPromises()
+      const guardado = primeiro.sistema.armazenamento.ler('casca')
+      expect(JSON.parse(guardado).modo).toBe('escondido')
+      primeiro.montagem.desmontar()
+    })
   })
 
   it('criar abre o editor na hora e grava a nota com os campos do post-it', async () => {

@@ -8,6 +8,8 @@
 //   ia         o painel de IA do sistema, sobre o texto da nota
 //   arquivos   salvar a nota em Documentos
 //   abertura   o post-it que abriu as Notas, e o próximo que for clicado com elas abertas
+//   tela       celular ou mesa e a área segura, para a casca (app-sdk 0.4.0)
+//   atalhos    o Cmd/Ctrl+B que alterna o menu da casca, só com a janela em foco
 //
 // As capacidades são as mesmas do `app.json`: o teste `app.spec.js` confere que as duas
 // listas batem, porque o build do RoqueOS não deixa este arquivo importar o JSON.
@@ -17,7 +19,14 @@ import { definirApp } from '@roqueos-apps/app-sdk'
 import Notas from './Notas.vue'
 import { carregarTextos } from './textos.js'
 
-export const CAPACIDADES = Object.freeze(['colecoes', 'ia', 'arquivos', 'abertura'])
+export const CAPACIDADES = Object.freeze([
+  'colecoes',
+  'ia',
+  'arquivos',
+  'abertura',
+  'tela',
+  'atalhos',
+])
 
 export default definirApp({
   id: 'notes',

@@ -16,7 +16,6 @@
   --notas-realce: rgba(var(--ros-fill-rgb, 255, 255, 255), 0.15);
   --notas-superficie: rgba(var(--ros-surface-0-rgb, 30, 30, 30), 0.65);
   --notas-superficie-2: rgba(var(--ros-surface-0-rgb, 30, 30, 30), 0.55);
-  --notas-fundo: rgba(var(--ros-surface-0-rgb, 30, 30, 30), 0.75);
   // Opaco de verdade, para a lista não aparecer por trás do campo de texto transparente. O
   // RoqueOS usava 0,98, e o título dos cartões de baixo aparecia fantasma no editor (medido no
   // QA do yarn dev, 27/09/2026).
@@ -33,7 +32,8 @@
   overflow: hidden;
   container: notas / inline-size;
   color: var(--notas-texto);
-  background: var(--notas-fundo);
+  // O fundo é o da casca (menu de vidro, conteúdo quase opaco), como nos apps do RoqueOS.
+  background: transparent;
   // O app não herda o box-sizing do Quasar fora do RoqueOS: declara o dele.
   box-sizing: border-box;
   font-family: inherit;
@@ -47,41 +47,17 @@
   // O perfil leve do RoqueOS (aparelho fraco): sem desfoque e sem a malha animada.
   &--leve {
     --notas-desfoque: none;
-
-    .notas__malha {
-      animation: none;
-      opacity: 0.5;
-    }
   }
 
-  &__malha {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(
-        ellipse 80% 60% at 50% -10%,
-        rgba(var(--notas-acento-rgb), 0.18),
-        transparent 60%
-      ),
-      radial-gradient(
-        ellipse 100% 80% at 30% 110%,
-        rgba(var(--notas-acento-rgb), 0.1),
-        transparent 70%
-      );
-    animation: notas-malha 20s ease-in-out infinite alternate;
-  }
-
+  // A lista mora no corpo da casca, que dá o fundo do conteúdo.
   &__lista {
     position: relative;
-    z-index: 1;
     display: flex;
     flex-direction: column;
     height: 100%;
     min-height: 0;
   }
 
-  &__barra,
   &__editor-topo {
     display: flex;
     align-items: center;
@@ -93,18 +69,6 @@
     border-bottom: 1px solid var(--notas-borda);
   }
 
-  &__marca {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 700;
-
-    .rui-icone {
-      color: var(--notas-acento);
-    }
-  }
-
   &__espaco {
     flex: 1;
   }
@@ -112,6 +76,15 @@
   & &__nova {
     color: var(--notas-texto-no-acento);
     font-weight: 700;
+  }
+
+  // Na barra da casca a busca ocupa o meio, sem a margem do celular.
+  &__busca--barra {
+    flex: 1;
+    min-width: 0;
+    max-width: 420px;
+    margin: 0 0 0 auto;
+    padding: 6px 12px;
   }
 
   &__busca {
@@ -140,33 +113,6 @@
 
     &::placeholder {
       color: var(--notas-texto-3);
-    }
-  }
-
-  &__etiquetas {
-    display: flex;
-    gap: 6px;
-    padding: 0 12px 8px;
-    overflow-x: auto;
-  }
-
-  &__etiqueta {
-    flex-shrink: 0;
-    padding: 4px 12px;
-    border: 1px solid var(--notas-borda);
-    border-radius: 14px;
-    background: var(--notas-vidro);
-    color: var(--notas-texto-2);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.2s ease;
-
-    &.ativa {
-      background: rgba(var(--notas-acento-rgb), 0.18);
-      border-color: rgba(var(--notas-acento-rgb), 0.55);
-      color: var(--notas-acento);
     }
   }
 
@@ -600,32 +546,10 @@
   }
 }
 
-@keyframes notas-malha {
-  0% {
-    opacity: 0.85;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-
-  100% {
-    opacity: 1;
-    transform: translate3d(0, -2%, 0) scale(1.04);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .notas__malha {
-    animation: none;
-  }
-}
-
 // Janela estreita (celular, ou janela pequena na mesa): o botão de nova nota fica só com o
 // ícone, e o modo dividido empilha em vez de dividir ao meio. Pela largura da JANELA, e não
 // da tela: uma janela estreita num monitor largo também precisa disso.
 @container notas (max-width: 600px) {
-  .notas__nova-texto {
-    display: none;
-  }
-
   .notas__corpo--split {
     flex-direction: column;
 
