@@ -5,6 +5,12 @@ usa [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.5] - 2026-12-07
+
+### Segurança
+
+- dompurify 3.5.1, o mesmo do RoqueOS, fecha o CVE-2026-144292.
+
 ## [0.1.4] - 2026-11-28
 
 ### Mudado

@@ -1,6 +1,6 @@
 {
   "name": "@roqueos-apps/notas",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "As Notas do RoqueOS: Markdown, etiquetas, fixar, os post-its da área de trabalho e IA sobre o texto, nos dez idiomas do sistema.",
   "license": "MIT",
@@ -39,7 +39,7 @@
   "dependencies": {
     "@roqueos-apps/app-sdk": "github:roqueos-apps/app-sdk#v0.4.0",
     "@roqueos-apps/ui": "github:roqueos-apps/ui#v0.8.2",
-    "dompurify": "3.4.16",
+    "dompurify": "3.5.1",
     "marked": "17.0.1"
   },
   "peerDependencies": {
